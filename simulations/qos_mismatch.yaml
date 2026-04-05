@@ -1,0 +1,29 @@
+name: qos_mismatch
+description: >
+  Intentionally mismatched QoS profiles to verify that incompatible QoS
+  detection works correctly. The writer offers BEST_EFFORT but the reader
+  requests RELIABLE - this should trigger incompatible QoS events.
+domain_id: 0
+timeout_seconds: 5.0
+allow_message_loss: true
+max_acceptable_loss_percent: 100.0
+
+topics:
+  - name: UnreliableStream
+    qos:
+      reliability: best_effort
+      durability: volatile
+
+participants:
+  - name: best_effort_writer
+    writers:
+      - topic: UnreliableStream
+        message_count: 50
+        send_interval_ms: 10
+
+  - name: reliable_reader
+    readers:
+      - topic: UnreliableStream
+        qos_override:
+          reliability: reliable
+          durability: volatile

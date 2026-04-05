@@ -1,0 +1,73 @@
+name: multi_topic
+description: >
+  Multi-topic simulation with multiple publishers and subscribers across
+  different topics. Tests that message routing is correct and no cross-talk.
+domain_id: 0
+timeout_seconds: 15.0
+allow_message_loss: false
+
+topics:
+  - name: Navigation
+    fields:
+      - name: latitude
+        type: float64
+      - name: longitude
+        type: float64
+      - name: heading
+        type: float32
+    qos:
+      reliability: reliable
+      durability: volatile
+
+  - name: Telemetry
+    fields:
+      - name: cpu_usage
+        type: float32
+      - name: memory_mb
+        type: int32
+      - name: uptime_seconds
+        type: int64
+    qos:
+      reliability: reliable
+      durability: transient_local
+      history_kind: keep_last
+      history_depth: 5
+
+  - name: Alerts
+    fields:
+      - name: alert_id
+        type: int32
+      - name: severity
+        type: string
+      - name: message
+        type: string
+    qos:
+      reliability: reliable
+      durability: transient_local
+
+participants:
+  - name: nav_system
+    writers:
+      - topic: Navigation
+        message_count: 200
+        send_interval_ms: 10
+
+  - name: monitoring_agent
+    writers:
+      - topic: Telemetry
+        message_count: 50
+        send_interval_ms: 100
+      - topic: Alerts
+        message_count: 10
+        send_interval_ms: 500
+
+  - name: display_system
+    readers:
+      - topic: Navigation
+      - topic: Alerts
+
+  - name: logging_system
+    readers:
+      - topic: Navigation
+      - topic: Telemetry
+      - topic: Alerts

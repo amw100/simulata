@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<dds>
+
+  <types>
+    <struct name="StatusMessage">
+      <member name="node_id" type="long"/>
+      <member name="status" type="string" stringMaxLength="128"/>
+    </struct>
+  </types>
+
+  <qos_library name="MismatchQosLib">
+    <qos_profile name="WriterBestEffort">
+      <datawriter_qos>
+        <reliability>
+          <kind>BEST_EFFORT_RELIABILITY_QOS</kind>
+        </reliability>
+        <durability>
+          <kind>VOLATILE_DURABILITY_QOS</kind>
+        </durability>
+      </datawriter_qos>
+    </qos_profile>
+    <qos_profile name="ReaderReliable">
+      <datareader_qos>
+        <reliability>
+          <kind>RELIABLE_RELIABILITY_QOS</kind>
+        </reliability>
+        <durability>
+          <kind>TRANSIENT_LOCAL_DURABILITY_QOS</kind>
+        </durability>
+      </datareader_qos>
+    </qos_profile>
+  </qos_library>
+
+  <domain_library name="TestDomains">
+    <domain name="TestDomain" domain_id="0">
+      <register_type name="StatusMessage" type_ref="StatusMessage"/>
+      <topic name="NodeStatus" register_type_ref="StatusMessage"/>
+    </domain>
+  </domain_library>
+
+  <domain_participant_library name="TestParticipants">
+    <domain_participant name="StatusPublisher" domain_ref="TestDomains::TestDomain">
+      <publisher name="Pub">
+        <data_writer name="StatusWriter" topic_ref="NodeStatus">
+          <datawriter_qos base_name="MismatchQosLib::WriterBestEffort"/>
+        </data_writer>
+      </publisher>
+    </domain_participant>
+
+    <domain_participant name="StatusSubscriber" domain_ref="TestDomains::TestDomain">
+      <subscriber name="Sub">
+        <data_reader name="StatusReader" topic_ref="NodeStatus">
+          <datareader_qos base_name="MismatchQosLib::ReaderReliable"/>
+        </data_reader>
+      </subscriber>
+    </domain_participant>
+  </domain_participant_library>
+
+</dds>

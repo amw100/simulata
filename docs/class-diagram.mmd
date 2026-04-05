@@ -1,0 +1,131 @@
+classDiagram
+    class DdsProfile {
+        +str name
+        +str source_xml
+        +list~QosLibrary~ qos_libraries
+        +list~TypeDef~ type_definitions
+        +list~DomainDef~ domains
+        +list~ParticipantDef~ participants
+    }
+
+    class QosLibrary {
+        +str name
+        +list~QosProfileDef~ profiles
+    }
+
+    class QosProfileDef {
+        +str name
+        +DataWriterQos datawriter_qos
+        +DataReaderQos datareader_qos
+    }
+
+    class TypeDef {
+        +str name
+        +str kind
+        +list~TypeMember~ members
+    }
+
+    class DomainDef {
+        +str name
+        +int domain_id
+        +list~TopicDef~ topics
+        +list~RegisteredType~ registered_types
+    }
+
+    class ParticipantDef {
+        +str name
+        +str domain_ref
+        +list~PublisherDef~ publishers
+        +list~SubscriberDef~ subscribers
+    }
+
+    class TestScenario {
+        +str name
+        +str dds_profile_id
+        +list~TestPhase~ phases
+        +list~TestAssertion~ assertions
+        +float timeout_seconds
+    }
+
+    class TestPhase {
+        +str name
+        +float duration_seconds
+        +list~TestAction~ actions
+    }
+
+    class TestAction {
+        +ActionType type
+        +str participant_ref
+        +dict params
+    }
+
+    class TestAssertion {
+        +AssertionType type
+        +str scope
+        +dict params
+        +evaluate(EventTracker) AssertionResult
+    }
+
+    class AssertionResult {
+        +bool passed
+        +str assertion_type
+        +str scope
+        +str message
+        +dict details
+    }
+
+    class ScenarioExecutor {
+        +run(DdsProfile, TestScenario) RunResult
+        -execute_phase(TestPhase)
+        -evaluate_assertions() list~AssertionResult~
+    }
+
+    class RunReport {
+        +str status
+        +float duration_seconds
+        +list~AssertionResult~ assertion_results
+        +dict topic_stats
+        +dict deployment_health
+        +list~str~ errors
+    }
+
+    class Transport {
+        <<abstract>>
+        +create_writer()
+        +create_reader()
+        +write()
+        +shutdown()
+    }
+
+    class SimulatedTransport {
+        +create_writer()
+        +create_reader()
+        +write()
+    }
+
+    class EventTracker {
+        +record(SimulationEvent)
+        +get_all_topic_stats()
+        +get_incompatible_qos_events()
+        +summary()
+    }
+
+    DdsProfile "1" --> "*" QosLibrary
+    DdsProfile "1" --> "*" TypeDef
+    DdsProfile "1" --> "*" DomainDef
+    DdsProfile "1" --> "*" ParticipantDef
+    QosLibrary "1" --> "*" QosProfileDef
+    DomainDef "1" --> "*" TopicDef
+    ParticipantDef "1" --> "*" PublisherDef
+    ParticipantDef "1" --> "*" SubscriberDef
+    TestScenario "1" --> "*" TestPhase
+    TestScenario "1" --> "*" TestAssertion
+    TestPhase "1" --> "*" TestAction
+    TestAssertion ..> AssertionResult
+    ScenarioExecutor --> DdsProfile
+    ScenarioExecutor --> TestScenario
+    ScenarioExecutor --> Transport
+    ScenarioExecutor --> EventTracker
+    ScenarioExecutor ..> RunReport
+    RunReport "1" --> "*" AssertionResult
+    Transport <|-- SimulatedTransport

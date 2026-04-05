@@ -1,0 +1,83 @@
+graph TB
+    subgraph New["New Architecture"]
+        XML["RTI DDS XML\n(standard format)"]
+        TestUI["Scenario Editor UI\nCRUD → JSON"]
+
+        subgraph ProfileLayer ["DDS Profile Layer"]
+            Parser["XML Parser\ndds_profile/parser.py"]
+            Validator["Profile Validator\ndds_profile/validator.py"]
+            Mapper["QoS Mapper\ndds_profile/mapper.py"]
+            ProfileModels["DdsProfile Model\nparticipants, topics, QoS"]
+        end
+
+        subgraph ScenarioLayer ["Test Scenario Layer"]
+            ScenarioModels["TestScenario Model\nphases, actions, assertions"]
+            Assertions["Assertion Engine\nscenario/assertions.py"]
+            Executor["Scenario Executor\nscenario/executor.py"]
+        end
+
+        API["FastAPI Server\n+ Profile/Scenario CRUD"]
+        UI["React UI\n+ Profiles, Scenario Editor,\nDeployment Health, Run Report"]
+
+        subgraph Engine ["Engine - Per Participant"]
+            Participant["SimulatedParticipant\nlifecycle states"]
+            Writer["SimulatedWriter"]
+            Reader["SimulatedReader"]
+            Transport["Transport ABC\nSimulatedTransport | future: RtiTransport"]
+        end
+
+        subgraph Deploy ["Deploy Targets"]
+            Local["LocalTarget"]
+            Docker["DockerTarget"]
+            SSH["SshTarget stub"]
+            K8s["K8sTarget stub"]
+        end
+
+        Tracker["EventTracker\n+ latency, assertions"]
+        Reporter["EventReporter"]
+        Report["Run Report\npass/fail per assertion"]
+        DB["PostgreSQL\n+ dds_profiles, test_scenarios"]
+
+        XML --> Parser
+        Parser --> Validator
+        Parser --> Mapper
+        Mapper --> ProfileModels
+        ProfileModels --> DB
+        TestUI --> ScenarioModels
+        ScenarioModels --> DB
+
+        API --> ProfileModels
+        API --> ScenarioModels
+        UI --> API
+
+        Executor --> Participant
+        Executor --> Assertions
+        ScenarioModels --> Executor
+        ProfileModels --> Executor
+
+        Participant --> Writer
+        Participant --> Reader
+        Writer --> Transport
+        Reader --> Transport
+        Transport --> Tracker
+        Tracker --> Reporter
+        Reporter --> DB
+        Assertions --> Report
+        Report --> DB
+        API -.->|WebSocket| UI
+
+        Executor --> Deploy
+        Deploy --> Participant
+    end
+
+    style XML fill:#f59e0b,color:#000
+    style Transport fill:#3b82f6,color:#fff
+    style DB fill:#10b981,color:#fff
+    style Assertions fill:#ef4444,color:#fff
+    style TestUI fill:#8b5cf6,color:#fff
+    style Report fill:#f97316,color:#000
+    style New fill:#0f172a,color:#fff
+    style ProfileLayer fill:#1e293b,color:#fff
+    style ScenarioLayer fill:#1e293b,color:#fff
+    style Engine fill:#1e293b,color:#fff
+    style Deploy fill:#1e293b,color:#fff

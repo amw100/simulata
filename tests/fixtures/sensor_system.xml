@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<dds xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:noNamespaceSchemaLocation="http://community.rti.com/schema/current/rti_dds_profiles.xsd">
+
+  <types>
+    <struct name="SensorReading">
+      <member name="sensor_id" type="long"/>
+      <member name="temperature" type="double"/>
+      <member name="humidity" type="float"/>
+      <member name="timestamp" type="unsignedLongLong"/>
+    </struct>
+    <struct name="SensorCommand">
+      <member name="target_sensor_id" type="long"/>
+      <member name="command" type="string" stringMaxLength="256"/>
+      <member name="priority" type="short"/>
+    </struct>
+  </types>
+
+  <qos_library name="SensorQosLib">
+    <qos_profile name="ReliableSensor" is_default_qos="true">
+      <datawriter_qos>
+        <reliability>
+          <kind>RELIABLE_RELIABILITY_QOS</kind>
+        </reliability>
+        <durability>
+          <kind>TRANSIENT_LOCAL_DURABILITY_QOS</kind>
+        </durability>
+        <history>
+          <kind>KEEP_LAST_HISTORY_QOS</kind>
+          <depth>10</depth>
+        </history>
+      </datawriter_qos>
+      <datareader_qos>
+        <reliability>
+          <kind>RELIABLE_RELIABILITY_QOS</kind>
+        </reliability>
+        <durability>
+          <kind>TRANSIENT_LOCAL_DURABILITY_QOS</kind>
+        </durability>
+        <history>
+          <kind>KEEP_LAST_HISTORY_QOS</kind>
+          <depth>10</depth>
+        </history>
+      </datareader_qos>
+    </qos_profile>
+    <qos_profile name="BestEffortTelemetry">
+      <datawriter_qos>
+        <reliability>
+          <kind>BEST_EFFORT_RELIABILITY_QOS</kind>
+        </reliability>
+        <durability>
+          <kind>VOLATILE_DURABILITY_QOS</kind>
+        </durability>
+      </datawriter_qos>
+      <datareader_qos>
+        <reliability>
+          <kind>BEST_EFFORT_RELIABILITY_QOS</kind>
+        </reliability>
+        <durability>
+          <kind>VOLATILE_DURABILITY_QOS</kind>
+        </durability>
+      </datareader_qos>
+    </qos_profile>
+  </qos_library>
+
+  <domain_library name="SensorDomains">
+    <domain name="SensorDomain" domain_id="42">
+      <register_type name="SensorReading" type_ref="SensorReading"/>
+      <register_type name="SensorCommand" type_ref="SensorCommand"/>
+      <topic name="SensorReadings" register_type_ref="SensorReading">
+        <topic_qos base_name="SensorQosLib::ReliableSensor"/>
+      </topic>
+      <topic name="SensorCommands" register_type_ref="SensorCommand">
+        <topic_qos base_name="SensorQosLib::ReliableSensor"/>
+      </topic>
+    </domain>
+  </domain_library>
+
+  <domain_participant_library name="SensorParticipants">
+    <domain_participant name="SensorNode" domain_ref="SensorDomains::SensorDomain">
+      <publisher name="SensorPub">
+        <data_writer name="ReadingWriter" topic_ref="SensorReadings">
+          <datawriter_qos base_name="SensorQosLib::ReliableSensor"/>
+        </data_writer>
+      </publisher>
+      <subscriber name="SensorSub">
+        <data_reader name="CommandReader" topic_ref="SensorCommands">
+          <datareader_qos base_name="SensorQosLib::ReliableSensor"/>
+        </data_reader>
+      </subscriber>
+    </domain_participant>
+
+    <domain_participant name="ControlStation" domain_ref="SensorDomains::SensorDomain">
+      <subscriber name="MonitorSub">
+        <data_reader name="ReadingReader" topic_ref="SensorReadings">
+          <datareader_qos base_name="SensorQosLib::ReliableSensor"/>
+        </data_reader>
+      </subscriber>
+      <publisher name="CommandPub">
+        <data_writer name="CommandWriter" topic_ref="SensorCommands">
+          <datawriter_qos base_name="SensorQosLib::ReliableSensor"/>
+        </data_writer>
+      </publisher>
+    </domain_participant>
+  </domain_participant_library>
+
+</dds>

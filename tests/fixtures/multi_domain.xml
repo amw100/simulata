@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<dds>
+
+  <types>
+    <struct name="NavigationData">
+      <member name="latitude" type="double"/>
+      <member name="longitude" type="double"/>
+      <member name="heading" type="float"/>
+      <member name="speed_knots" type="float"/>
+    </struct>
+    <struct name="WeaponStatus">
+      <member name="system_id" type="long"/>
+      <member name="state" type="string" stringMaxLength="64"/>
+      <member name="rounds_remaining" type="long"/>
+    </struct>
+    <struct name="Heartbeat">
+      <member name="node_name" type="string" stringMaxLength="128"/>
+      <member name="uptime_seconds" type="unsignedLongLong"/>
+    </struct>
+  </types>
+
+  <qos_library name="MultiDomainQos">
+    <qos_profile name="ReliableProfile">
+      <datawriter_qos>
+        <reliability>
+          <kind>RELIABLE_RELIABILITY_QOS</kind>
+        </reliability>
+        <durability>
+          <kind>TRANSIENT_LOCAL_DURABILITY_QOS</kind>
+        </durability>
+        <history>
+          <kind>KEEP_LAST_HISTORY_QOS</kind>
+          <depth>5</depth>
+        </history>
+      </datawriter_qos>
+      <datareader_qos>
+        <reliability>
+          <kind>RELIABLE_RELIABILITY_QOS</kind>
+        </reliability>
+        <durability>
+          <kind>TRANSIENT_LOCAL_DURABILITY_QOS</kind>
+        </durability>
+        <history>
+          <kind>KEEP_LAST_HISTORY_QOS</kind>
+          <depth>5</depth>
+        </history>
+      </datareader_qos>
+    </qos_profile>
+    <qos_profile name="BestEffortProfile">
+      <datawriter_qos>
+        <reliability>
+          <kind>BEST_EFFORT_RELIABILITY_QOS</kind>
+        </reliability>
+      </datawriter_qos>
+      <datareader_qos>
+        <reliability>
+          <kind>BEST_EFFORT_RELIABILITY_QOS</kind>
+        </reliability>
+      </datareader_qos>
+    </qos_profile>
+  </qos_library>
+
+  <!-- Domain 10: Navigation (unclassified) -->
+  <domain_library name="NavDomains">
+    <domain name="NavigationDomain" domain_id="10">
+      <register_type name="NavigationData" type_ref="NavigationData"/>
+      <register_type name="Heartbeat" type_ref="Heartbeat"/>
+      <topic name="NavPosition" register_type_ref="NavigationData"/>
+      <topic name="NavHeartbeat" register_type_ref="Heartbeat"/>
+    </domain>
+  </domain_library>
+
+  <!-- Domain 20: Weapons (classified, isolated) -->
+  <domain_library name="WeaponDomains">
+    <domain name="WeaponDomain" domain_id="20">
+      <register_type name="WeaponStatus" type_ref="WeaponStatus"/>
+      <register_type name="Heartbeat" type_ref="Heartbeat"/>
+      <topic name="WeaponState" register_type_ref="WeaponStatus"/>
+      <topic name="WeaponHeartbeat" register_type_ref="Heartbeat"/>
+    </domain>
+  </domain_library>
+
+  <domain_participant_library name="ShipParticipants">
+    <!-- Nav system publishes position on domain 10 -->
+    <domain_participant name="NavComputer" domain_ref="NavDomains::NavigationDomain">
+      <publisher name="NavPub">
+        <data_writer name="PositionWriter" topic_ref="NavPosition">
+          <datawriter_qos base_name="MultiDomainQos::ReliableProfile"/>
+        </data_writer>
+        <data_writer name="NavHbWriter" topic_ref="NavHeartbeat">
+          <datawriter_qos base_name="MultiDomainQos::BestEffortProfile"/>
+        </data_writer>
+      </publisher>
+    </domain_participant>
+
+    <!-- Display reads navigation on domain 10 -->
+    <domain_participant name="DisplayConsole" domain_ref="NavDomains::NavigationDomain">
+      <subscriber name="DisplaySub">
+        <data_reader name="PositionReader" topic_ref="NavPosition">
+          <datareader_qos base_name="MultiDomainQos::ReliableProfile"/>
+        </data_reader>
+        <data_reader name="NavHbReader" topic_ref="NavHeartbeat">
+          <datareader_qos base_name="MultiDomainQos::BestEffortProfile"/>
+        </data_reader>
+      </subscriber>
+    </domain_participant>
+
+    <!-- Weapon controller on domain 20 (isolated from nav) -->
+    <domain_participant name="WeaponController" domain_ref="WeaponDomains::WeaponDomain">
+      <publisher name="WpnPub">
+        <data_writer name="WeaponStateWriter" topic_ref="WeaponState">
+          <datawriter_qos base_name="MultiDomainQos::ReliableProfile"/>
+        </data_writer>
+        <data_writer name="WpnHbWriter" topic_ref="WeaponHeartbeat">
+          <datawriter_qos base_name="MultiDomainQos::BestEffortProfile"/>
+        </data_writer>
+      </publisher>
+    </domain_participant>
+
+    <!-- Weapon display on domain 20 -->
+    <domain_participant name="WeaponDisplay" domain_ref="WeaponDomains::WeaponDomain">
+      <subscriber name="WpnSub">
+        <data_reader name="WeaponStateReader" topic_ref="WeaponState">
+          <datareader_qos base_name="MultiDomainQos::ReliableProfile"/>
+        </data_reader>
+        <data_reader name="WpnHbReader" topic_ref="WeaponHeartbeat">
+          <datareader_qos base_name="MultiDomainQos::BestEffortProfile"/>
+        </data_reader>
+      </subscriber>
+    </domain_participant>
+  </domain_participant_library>
+
+</dds>

@@ -1,0 +1,76 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: simulata
+      POSTGRES_PASSWORD: simulata
+      POSTGRES_DB: simulata
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U simulata"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: simulata
+      MINIO_ROOT_PASSWORD: simulata123
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - miniodata:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  minio-init:
+    image: minio/mc:latest
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: >
+      /bin/sh -c "
+      mc alias set local http://minio:9000 simulata simulata123;
+      mc mb --ignore-existing local/simulata-profiles;
+      exit 0;
+      "
+
+  controller:
+    build:
+      context: .
+      dockerfile: Dockerfile.controller
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql+asyncpg://simulata:simulata@postgres:5432/simulata
+      S3_ENDPOINT: http://minio:9000
+      S3_BUCKET: simulata-profiles
+      AWS_ACCESS_KEY_ID: simulata
+      AWS_SECRET_ACCESS_KEY: simulata123
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+
+  ui:
+    build:
+      context: ./ui
+      dockerfile: ../Dockerfile.ui
+    ports:
+      - "80:80"
+    depends_on:
+      - controller
+
+volumes:
+  pgdata:
+  miniodata:

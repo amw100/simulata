@@ -1,0 +1,36 @@
+name: basic_pubsub
+description: >
+  Basic publish-subscribe test. One publisher sends 100 reliable messages
+  on a single topic and one subscriber verifies all are received.
+domain_id: 0
+timeout_seconds: 10.0
+allow_message_loss: false
+
+topics:
+  - name: SensorData
+    domain_id: 0
+    fields:
+      - name: sensor_id
+        type: int32
+      - name: temperature
+        type: float64
+      - name: timestamp
+        type: int64
+    qos:
+      reliability: reliable
+      durability: volatile
+      history_kind: keep_last
+      history_depth: 1
+
+participants:
+  - name: sensor_publisher
+    domain_id: 0
+    writers:
+      - topic: SensorData
+        message_count: 100
+        send_interval_ms: 5
+
+  - name: sensor_subscriber
+    domain_id: 0
+    readers:
+      - topic: SensorData

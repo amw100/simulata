@@ -1,0 +1,40 @@
+graph TB
+    subgraph Current["Current Architecture"]
+        YAML["YAML Config\n(custom format)"]
+        CLI["CLI\nsimulata/cli.py"]
+        API["FastAPI Server\nsimulata/api/server.py"]
+        UI["React UI\nui/src/"]
+
+        subgraph Engine ["Engine - Single Process"]
+            Runner["SimulationRunner\nrunner.py"]
+            Participant["SimulatedParticipant\nparticipant.py"]
+            Writer["SimulatedWriter"]
+            Reader["SimulatedReader"]
+            Transport["SimulatedTransport\ntransport.py"]
+        end
+
+        Tracker["EventTracker\ntracker.py"]
+        Reporter["EventReporter\nInProcess / HTTP"]
+        DB["PostgreSQL\nsimulations, runs, run_events"]
+
+        YAML --> CLI
+        YAML --> API
+        UI --> API
+        CLI --> Runner
+        API --> Runner
+        Runner --> Participant
+        Participant --> Writer
+        Participant --> Reader
+        Writer --> Transport
+        Reader --> Transport
+        Transport --> Tracker
+        Runner --> Reporter
+        Reporter --> DB
+        API -.->|WebSocket| UI
+    end
+
+    style YAML fill:#f59e0b,color:#000
+    style Transport fill:#3b82f6,color:#fff
+    style DB fill:#10b981,color:#fff
+    style Engine fill:#1e293b,color:#fff
+    style Current fill:#0f172a,color:#fff
